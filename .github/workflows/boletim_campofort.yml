@@ -26,6 +26,10 @@ on:
           - audio
           - amostras
 
+concurrency:            # disparos atrasados entram em fila: um termina (e commita) antes do outro conferir
+  group: boletim-campofort
+  cancel-in-progress: false
+
 jobs:
   boletim:
     runs-on: ubuntu-latest
@@ -38,6 +42,8 @@ jobs:
     steps:
       - name: Checkout do repositório
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # estado mais recente (não o do momento do disparo)
 
       - name: Configurar Python 3.11
         uses: actions/setup-python@v5
@@ -62,10 +68,33 @@ jobs:
           SCHEDULE="${{ github.event.schedule }}"
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV
-          elif [[ "$SCHEDULE" == "0 21 * * 1" ]]; then
-            if no_ciclo "$AMANHA"; then echo "MODE=generate" >> $GITHUB_ENV; else echo "MODE=skip" >> $GITHUB_ENV; fi
-          elif [[ "$SCHEDULE" == "30 8 * * 2" ]]; then
-            if no_ciclo "$HOJE"; then echo "MODE=publish" >> $GITHUB_ENV; else echo "MODE=skip" >> $GITHUB_ENV; fi
+          elif [[ "$SCHEDULE" == "0 21 * * 1" || "$SCHEDULE" == "30 8 * * 2" ]]; then
+            # À prova de atraso do GitHub (que chega a atrasar horas e já fez o boletim de 17/11 ser
+            # pulado): a decisão NÃO depende de qual disparo chegou nem da hora, e sim do ESTADO REAL
+            # no repositório para a entrega desta semana. Os dois disparos fazem a mesma conferência;
+            # o primeiro que chegar faz o que falta, o outro vê que está feito e não duplica.
+            DOW=$(TZ=America/Sao_Paulo date +%u)          # 1 = segunda, 2 = terça
+            HORA=$(TZ=America/Sao_Paulo date +%-H)
+            if [[ "$DOW" == "1" ]]; then ENTREGA=$AMANHA
+            elif [[ "$DOW" == "2" ]]; then ENTREGA=$HOJE
+            else ENTREGA=""; fi
+            if [[ -z "$ENTREGA" ]] || ! no_ciclo "$ENTREGA"; then
+              echo "MODE=skip" >> $GITHUB_ENV
+            else
+              ARQ="output/boletim_${ENTREGA//-/}.txt"
+              if [[ -f output/boletim_pending.txt && -f "$ARQ" ]] && cmp -s output/boletim_pending.txt "$ARQ"; then
+                # já gerado e aguardando envio: envia na terça (na segunda, espera)
+                if [[ "$DOW" == "2" ]]; then echo "MODE=publish" >> $GITHUB_ENV; else echo "MODE=skip" >> $GITHUB_ENV; fi
+              elif [[ -f "$ARQ" ]]; then
+                echo "ℹ️ Boletim de $ENTREGA já gerado e enviado."; echo "MODE=skip" >> $GITHUB_ENV
+              elif [[ "$DOW" == "1" ]]; then
+                echo "MODE=generate" >> $GITHUB_ENV                 # segunda: gera para amanhã
+              elif (( HORA < 5 )); then
+                echo "MODE=generate_hoje" >> $GITHUB_ENV            # madrugada de terça: gera; o envio sai às 05h30
+              else
+                echo "MODE=full" >> $GITHUB_ENV                     # terça e nada gerado: gera e envia já
+              fi
+            fi
           elif [[ "$SCHEDULE" == "0 19 20 10 *" ]]; then
             if [[ "$HOJE" == "2026-10-20" ]]; then echo "MODE=publish" >> $GITHUB_ENV; else echo "MODE=skip" >> $GITHUB_ENV; fi
           else
