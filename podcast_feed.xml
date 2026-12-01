@@ -27,6 +27,15 @@
     </image>
     
     <item>
+      <title><![CDATA[Boletim CampoFort — 01/12/2026]]></title>
+      <description><![CDATA[📊 *BOLETIM CAMPOFORT* — 01/12/2026 _Terça-feira | Mercado Agropecuário_ Bom dia, produtor!]]></description>
+      <pubDate>Tue, 01 Dec 2026 05:30:00 -0300</pubDate>
+      <enclosure url="https://github.com/danielsilvarodriguesdrs-ship-it/podcast-campofort/releases/download/ep-20261201/podcast_campofort_20261201.mp3" type="audio/mpeg"/>
+      <guid isPermaLink="false">https://github.com/danielsilvarodriguesdrs-ship-it/podcast-campofort/releases/download/ep-20261201/podcast_campofort_20261201.mp3</guid>
+      <itunes:duration>300</itunes:duration>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+    <item>
       <title><![CDATA[Boletim CampoFort — 03/11/2026]]></title>
       <description><![CDATA[📊 *BOLETIM CAMPOFORT* — 03/11/2026 _Terça-feira | Mercado Agropecuário_ Bom dia, produtor!]]></description>
       <pubDate>Tue, 03 Nov 2026 05:30:00 -0300</pubDate>
